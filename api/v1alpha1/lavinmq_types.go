@@ -245,7 +245,3 @@ type LavinMQList struct {
 	metav1.ListMeta `json:"metadata,omitempty"`
 	Items           []LavinMQ `json:"items"`
 }
-
-func init() {
-	SchemeBuilder.Register(&LavinMQ{}, &LavinMQList{})
-}

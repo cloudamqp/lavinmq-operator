@@ -147,7 +147,7 @@ func main() {
 	if err = (&controller.LavinMQReconciler{
 		Client:   mgr.GetClient(),
 		Scheme:   mgr.GetScheme(),
-		Recorder: mgr.GetEventRecorderFor("lavinmq-controller"),
+		Recorder: mgr.GetEventRecorder("lavinmq-controller"),
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "LavinMQ")
 		os.Exit(1)

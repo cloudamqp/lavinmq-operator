@@ -20,10 +20,8 @@ import (
 	"context"
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 )
 
@@ -32,9 +30,7 @@ var lavinmqlog = logf.Log.WithName("lavinmq-resource")
 
 // SetupWebhookWithManager will setup the manager to manage the webhooks
 func (r *LavinMQ) SetupWebhookWithManager(mgr ctrl.Manager) error {
-
-	return ctrl.NewWebhookManagedBy(mgr).
-		For(r).
+	return ctrl.NewWebhookManagedBy(mgr, r).
 		WithValidator(r).
 		Complete()
 }
@@ -44,11 +40,10 @@ func (r *LavinMQ) SetupWebhookWithManager(mgr ctrl.Manager) error {
 // Modifying the path for an invalid path can cause API server errors; failing to locate the webhook.
 // +kubebuilder:webhook:path=/validate-cloudamqp-com-v1alpha1-lavinmq,mutating=false,failurePolicy=fail,sideEffects=None,groups=cloudamqp.com,resources=lavinmqs,verbs=create;update,versions=v1alpha1,name=vlavinmq.kb.io,admissionReviewVersions=v1
 
-var _ webhook.CustomValidator = &LavinMQ{}
+var _ admission.Validator[*LavinMQ] = &LavinMQ{}
 
 // ValidateCreate implements webhook.Validator so a webhook will be registered for the type
-func (r *LavinMQ) ValidateCreate(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
-	lavin := obj.(*LavinMQ)
+func (r *LavinMQ) ValidateCreate(ctx context.Context, lavin *LavinMQ) (admission.Warnings, error) {
 	lavinmqlog.Info("validating create", "name", lavin.Name)
 	if lavin.Spec.Replicas > 1 && len(lavin.Spec.EtcdEndpoints) == 0 {
 		return nil, fmt.Errorf("a provided etcd cluster is required for replication")
@@ -57,9 +52,7 @@ func (r *LavinMQ) ValidateCreate(ctx context.Context, obj runtime.Object) (admis
 }
 
 // ValidateUpdate implements webhook.Validator so a webhook will be registered for the type
-func (r *LavinMQ) ValidateUpdate(ctx context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	newLavinMQ := newObj.(*LavinMQ)
-	oldLavinMQ := oldObj.(*LavinMQ)
+func (r *LavinMQ) ValidateUpdate(ctx context.Context, oldLavinMQ, newLavinMQ *LavinMQ) (admission.Warnings, error) {
 	lavinmqlog.Info("validating update", "name", newLavinMQ.Name)
 	if newLavinMQ.Spec.Replicas > 1 && len(newLavinMQ.Spec.EtcdEndpoints) == 0 {
 		return nil, fmt.Errorf("a provided etcd cluster is required for replication")
@@ -73,6 +66,6 @@ func (r *LavinMQ) ValidateUpdate(ctx context.Context, oldObj, newObj runtime.Obj
 }
 
 // ValidateDelete implements webhook.Validator so a webhook will be registered for the type
-func (r *LavinMQ) ValidateDelete(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
+func (r *LavinMQ) ValidateDelete(ctx context.Context, obj *LavinMQ) (admission.Warnings, error) {
 	return nil, nil
 }
